@@ -1,7 +1,8 @@
 # Lead precision and visible coverage — design
 
 **Requirements:** [#19](https://github.com/tomstagl/thunderstruck/issues/19). The problem, stories, scope, acceptance criteria (AC-n) and product decisions are in the ticket and are not repeated here.
-**Plan:** `docs/superpowers/plans/2026-09-24-lead-precision-and-coverage.md`
+**Plan:** [`docs/superpowers/plans/2026-09-24-lead-precision-and-coverage.md`](../plans/2026-09-24-lead-precision-and-coverage.md)
+**Code links** point at [`67736da`](https://github.com/tomstagl/thunderstruck/tree/67736da9b1c837258ca586ae71e4c666b0e59550), the base this design was written against, with the lines it describes highlighted. The code has moved since; the links show what the text was about.
 
 Origin: a review of `examples/sample-report.md` from a *Release It!* / Google
 SRE perspective. Every false positive named below was reproduced by running
@@ -58,21 +59,21 @@ a timestamp or an absolute path).
 
 ### 2.1 Not scanned (`coverage_gaps`)
 
-`signals.build` already loads `c.tracked_index(repo)` (#36). Each entry in
+[`signals.build`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/signals.py#L250-L397) already loads [`c.tracked_index(repo)`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/_common.py#L421-L438) (#36). Each entry in
 it lands in exactly one bucket, first match wins:
 
 | Bucket | Rule |
 |---|---|
-| `excluded:<reason>` | `Filters.exclusion_reason(rel)` returns `test`, `generated`, `vendored`, `build`, `migration`, `asset`, `tooling`, `profile` or `path` |
+| `excluded:<reason>` | `Filters.exclusion_reason(rel)` (new, beside [`Filters`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/_common.py#L323-L375)) returns `test`, `generated`, `vendored`, `build`, `migration`, `asset`, `tooling`, `profile` or `path` |
 | `unsupported:<ext>` | `detect_language` is `None` |
-| `not_citable` | the #36 rule: not UTF-8, a `path_problem`, or a `tracked_file_problem` (symlink, submodule, missing from the working tree). The count equals `counts.files_not_citable` for changed files, and it also covers unchanged ones. |
+| `not_citable` | [the #36 rule](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/signals.py#L283-L296): not UTF-8, a `path_problem`, or a `tracked_file_problem` (symlink, submodule, missing from the working tree). The count equals `counts.files_not_citable` for changed files, and it also covers unchanged ones. |
 | `unchanged` | supported, citable, not excluded, no commit in the window |
 | `considered` | everything else |
 
 The citability check for unchanged files costs one `lstat` each, and the
 index is already in memory. Nothing is opened.
 
-`Filters.excludes_path` becomes `exclusion_reason(rel) is not None`, so the
+[`Filters.excludes_path`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/_common.py#L360-L371) becomes `exclusion_reason(rel) is not None`, so the
 two can never disagree. `hotspots.json` gains:
 
 ```json
@@ -96,7 +97,7 @@ coverage.
 
 ### 2.2 Lead precision in the coverage table
 
-The *Pattern coverage* table's `Files with a lead` column reads as a risk
+The [*Pattern coverage* table](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/report.py#L327-L345)'s `Files with a lead` column reads as a risk
 census. It is detector output. The table becomes:
 
 | Column | Source |
@@ -130,20 +131,20 @@ history itself instead of trusting its summary.
 
 ### 2.4 Findings that span files
 
-`render_index` files a finding under `location.file` **and** under every
+[`render_index`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/report.py#L470-L494) files a finding under `location.file` **and** under every
 file cited as `code` evidence. Since #31, every one of those paths is
 canonical, so `./a.ts` and `a.ts` can't produce two entries. Secondary
 entries carry `"via": "evidence", "anchor": "<location.file>"`. The guardrail
-renders them as
+([`build_context`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/guardrail.py#L116-L147)) renders them as
 `- FR-001 (cited as evidence; finding is on src/client/releases.ts): …`.
 The guardrail stays stdlib-only and the change is additive, so its
 constraints hold.
 
-**Staleness per file.** The guardrail compares each index entry's
+**Staleness per file.** The guardrail [compares](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/guardrail.py#L84-L88) each index entry's
 `content_hash` with the file on disk. Today that hash is taken only for
 `location.file`. `validate.py` therefore also writes
 `evidence_hashes: {path: sha256}` for every cited code file. Like `key` and
-`content_hash`, the field is owned by the validator: `save_finding.py`
+`content_hash`, the field is owned by the validator: [`save_finding.py`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/save_finding.py#L77)
 strips it from model output. `render_index` takes a secondary entry's
 `content_hash` from it, so an edit to the cited file marks exactly that
 entry stale.
@@ -183,8 +184,8 @@ make it. A lead is a lead; so is an overlap.
 
 ## 3. The `high` confidence gate
 
-Today `high` needs any commit that touched the file, so "most recent change
-to this file" passes (sample report FR-002 to FR-005). The rule becomes: at
+Today [`high` needs any commit](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/validate.py#L277-L280) that [touched the file](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/validate.py#L282-L309), so "most recent change
+to this file" passes ([sample report FR-002 to FR-005](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/examples/sample-report.md?plain=1#L97-L199)). The rule becomes: at
 least one `commit` evidence item must (a) touch a cited file, as today,
 **and** (b) corroborate. A commit corroborates when either:
 
@@ -210,16 +211,16 @@ Rejection text:
 
 For an `OTHER`-only finding the text adds: `…or the commit that introduced
 the cited lines.` The investigator prompt gains the same rule. It costs one
-`git log -1 --format=%s` per commit ref (cached like `_sha_cache`), plus one
+`git log -1 --format=%s` per commit ref (cached like [`_sha_cache`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/validate.py#L162-L165)), plus one
 blame per cited range for `OTHER`-only findings.
 
-**Stale findings.** `c.VALIDATION_RULES` goes from 2 to 3. `bundle.py`
+**Stale findings.** [`c.VALIDATION_RULES`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/_common.py#L383-L386) goes from 2 to 3. [`bundle.py`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/bundle.py#L451)
 already treats a findings file stamped with an older version as uncached
 (#31), so no `high` finding that passed the old gate is carried forward.
 
 ## 4. Commit classification v2
 
-`FIX_KEYWORDS` mixes *intent* (fix, revert, crash) with *vocabulary*
+[`FIX_KEYWORDS`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/signals.py#L47-L51) mixes *intent* (fix, revert, crash) with *vocabulary*
 (timeout, retry, 429). As a result, resilience work makes a file look
 fragile: "Add retry with exponential backoff and jitter" counts as a fix,
 and the investigator reads repeated fixes as "root cause never addressed".
@@ -234,7 +235,7 @@ The new `classify_commit(subject, extra_fix)`:
    profile's `[history] fix_keywords`) → `fix`.
 4. `RESILIENCE` (retry, backoff, jitter, timeout, 429, rate limit, throttle,
    circuit breaker, idempotent, dedupe) → `resilience`.
-5. `REFACTOR_KEYWORDS` → `refactor`; otherwise `feature`.
+5. [`REFACTOR_KEYWORDS`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/signals.py#L52-L54) → `refactor`; otherwise `feature`.
 
 `patch` is dropped: "chore: patch version bump" is not a fix. `fix_commits`
 counts `fix` only. Bundles label `resilience` commits, so the investigator
@@ -243,7 +244,7 @@ claim than a fix count. Non-English teams add their words through
 `[history] fix_keywords = ["behoben", "Fehler", "corrige"]`, matched as
 case-insensitive whole words.
 
-`classify_commit` moves from `bundle.py` to `_common.py`, together with the
+[`classify_commit`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/bundle.py#L241-L247) moves from `bundle.py` to `_common.py`, together with the
 keyword sets it reads. `signals.py`, `bundle.py`, `validate.py` (§3) and
 `report.py` (§2.3) then share one definition, and the same subject can't be
 a fix in one stage and a feature in another. The validator reads the
@@ -291,8 +292,8 @@ still does not exhibit S05.
 
 - **`require` on `regex` detectors.** This has the same meaning as on
   `file_absent`: the file must match it somewhere, or the detector is
-  skipped. It is five lines in `_run_regex`, prototyped and verified.
-- **Python docstrings.** `_PY_DOCSTRING_START` currently blanks *any*
+  skipped. It is five lines in [`_run_regex`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/detectors/__init__.py#L102-L130), prototyped and verified.
+- **Python docstrings.** [`_PY_DOCSTRING_START`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/_common.py#L554) currently blanks *any*
   triple-quoted string that opens a line. So the SQL in
   `cur.execute(\n    """\n    SELECT …\n    """)` is invisible (verified:
   S08-select stays silent on it). The rule inverts: a triple quote that
@@ -319,32 +320,32 @@ still does not exhibit S05.
 
 | Detector | False positive reproduced | Change |
 |---|---|---|
-| S19-py-except-pass (high) | `except ImportError: pass`, `except FileNotFoundError: pass` | Pattern matches only bare `except:`, `except Exception` and `except BaseException`. A narrow typed swallow is deliberate. |
-| S19-py-bare-except | cleanup, then bare `raise` | `absent_within: '^\s*raise\s*$'`, window 8, offset 1 |
-| S04-py-bare-except-retry | `for line in lines: try … except Exception: log; continue` | `continue` alone no longer counts. Requires a retry-shaped loop header (`for _ in range`, `for attempt…`, `while`) or retry vocabulary within 6 lines before/after |
-| S07-py / S07-ts insert-without-upsert | insert guarded by a unique constraint and a duplicate-key handler | `absent` also accepts `IntegrityError`, `UniqueViolation`, `DuplicateKey`, `P2002`, `E11000`, `ER_DUP_ENTRY`, `23505` |
-| S08-py-query-all-without-limit | `np.isclose(a, b).all()` | `require`: a DB import (sqlalchemy, django, psycopg, sqlite3, pymongo, …), a `.objects` manager, or a `*.execute(` |
-| S08-{py,ts}-select-without-limit | `SELECT … WHERE id = %s`, `SELECT count(*)` | `absent_within` also accepts aggregate selects, `WHERE [x.]id =`, `FETCH FIRST` and `TOP n` |
-| S05-py-http-without-limiter | `requests` used once, plus an unrelated `for` anywhere in the file | Anchor is now an HTTP call *inside* a loop body (≤8 lines, deeper indent) or inside `gather`/`.map`. A file-wide `for` no longer qualifies. |
-| S11-py / S15-py | `from requests.adapters import …` / `except requests.exceptions.…` counted as a call | Anchor excludes `requests.exceptions`, `.adapters`, `.codes` and the exception class names |
-| S06-py / S13-py | a function-local `with ThreadPoolExecutor() as pool` | Anchor needs a *shared* queue or pool: module-level assignment or `self.x =`. A local pool serves one caller. |
-| S19-ts-empty-catch (high) | `catch (_ignored) {}` | Same convention as Java: `_…`, `ignored`, `expected` and `unused` parameter names are exempt |
-| S17-ts-cache-without-ttl | function-local `const m = new Map()` used as a lookup index | Anchor is a module-level or class-field `new Map`. This also fixes a **false negative**: `new Map<K, V>()` with generics never matched `new\s+Map\s*\(` |
-| S14-ts-unbounded-queue | Redux state `buffer: []`, local `const buffer = []` | Anchor is a module-level, class-field or `this.` queue/buffer/backlog |
-| S08-ts-unbounded-promise-all | `Promise.all(REGIONS.map(…))` over a 3-element const | An ALL_CAPS receiver is a bounded constant. The `(?i)` is scoped so it doesn't leak into that alternative. |
-| S04-ts-retry-without-discrimination | `async-retry` with `bail()` on 404 | `absent` also accepts `bail(`, `AbortError` (p-retry), `onFailedAttempt` and cockatiel `handleWhen/Type/Result` |
-| S06-ts | `import throttle from 'lodash/throttle'` in a React hook | Anchor is a module-level or class-field queue/limiter/worker/pool declaration, never an import |
-| S27-java-blocking-in-reactive | `…subscribeOn(boundedElastic())` 13 lines down a Reactor chain | `window` 12 → 20 |
+| [`S19-py-except-pass`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L990-L997) (high) | `except ImportError: pass`, `except FileNotFoundError: pass` | Pattern matches only bare `except:`, `except Exception` and `except BaseException`. A narrow typed swallow is deliberate. |
+| [`S19-py-bare-except`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L998-L1002) | cleanup, then bare `raise` | `absent_within: '^\s*raise\s*$'`, window 8, offset 1 |
+| [`S04-py-bare-except-retry`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L295-L301) | `for line in lines: try … except Exception: log; continue` | `continue` alone no longer counts. Requires a retry-shaped loop header (`for _ in range`, `for attempt…`, `while`) or retry vocabulary within 6 lines before/after |
+| [`S07-py-insert-without-upsert`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L452-L457) / [`S07-ts-create-without-upsert`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L440-L445) | insert guarded by a unique constraint and a duplicate-key handler | `absent` also accepts `IntegrityError`, `UniqueViolation`, `DuplicateKey`, `P2002`, `E11000`, `ER_DUP_ENTRY`, `23505` |
+| [`S08-py-query-all-without-limit`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L541-L547) | `np.isclose(a, b).all()` | `require`: a DB import (sqlalchemy, django, psycopg, sqlite3, pymongo, …), a `.objects` manager, or a `*.execute(` |
+| [`S08-py-select-without-limit`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L548-L554) / [`S08-ts-select-without-limit`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L525-L531) | `SELECT … WHERE id = %s`, `SELECT count(*)` | `absent_within` also accepts aggregate selects, `WHERE [x.]id =`, `FETCH FIRST` and `TOP n` |
+| [`S05-py-http-without-limiter`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L356-L362) | `requests` used once, plus an unrelated `for` anywhere in the file | Anchor is now an HTTP call *inside* a loop body (≤8 lines, deeper indent) or inside `gather`/`.map`. A file-wide `for` no longer qualifies. |
+| [`S11-py-no-deadline-propagation`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L676-L681) / [`S15-py-no-fallback`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L832-L837) | `from requests.adapters import …` / `except requests.exceptions.…` counted as a call | Anchor excludes `requests.exceptions`, `.adapters`, `.codes` and the exception class names |
+| [`S06-py-single-queue-no-priority`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L392-L397) / [`S13-py-shared-pool`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L742-L747) | a function-local `with ThreadPoolExecutor() as pool` | Anchor needs a *shared* queue or pool: module-level assignment or `self.x =`. A local pool serves one caller. |
+| [`S19-ts-empty-catch`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L976-L980) (high) | `catch (_ignored) {}` | Same convention as Java: `_…`, `ignored`, `expected` and `unused` parameter names are exempt |
+| [`S17-ts-cache-without-ttl`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L911-L916) | function-local `const m = new Map()` used as a lookup index | Anchor is a module-level or class-field `new Map`. This also fixes a **false negative**: `new Map<K, V>()` with generics never matched `new\s+Map\s*\(` |
+| [`S14-ts-unbounded-queue`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L779-L785) | Redux state `buffer: []`, local `const buffer = []` | Anchor is a module-level, class-field or `this.` queue/buffer/backlog |
+| [`S08-ts-unbounded-promise-all`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L510-L517) | `Promise.all(REGIONS.map(…))` over a 3-element const | An ALL_CAPS receiver is a bounded constant. The `(?i)` is scoped so it doesn't leak into that alternative. |
+| [`S04-ts-retry-without-discrimination`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L288-L293) | `async-retry` with `bail()` on 404 | `absent` also accepts `bail(`, `AbortError` (p-retry), `onFailedAttempt` and cockatiel `handleWhen/Type/Result` |
+| [`S06-ts-single-queue-no-priority`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L385-L390) | `import throttle from 'lodash/throttle'` in a React hook | Anchor is a module-level or class-field queue/limiter/worker/pool declaration, never an import |
+| [`S27-java-blocking-in-reactive`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L1043-L1051) | `…subscribeOn(boundedElastic())` 13 lines down a Reactor chain | `window` 12 → 20 |
 
 **Reviewed and kept as leads.** These are not false positives the code can
 decide:
 
-- `findByOrderId` (S08-java) is bounded only by the domain.
-- `@Retry`/`@CircuitBreaker` without `fallbackMethod` (S15-java) still throws.
-- `@Scheduled(cron)` on an instance that is single "by deployment" (S16-java).
-- A `static synchronized` lazy init that validates a connection (S28).
-- An empty `catch (NumberFormatException e)` without the `ignored` name (S19-java).
-- A module-level `_cache = {}` over a bounded domain (S17-py): its
+- `findByOrderId` ([S08-java](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L556-L566)) is bounded only by the domain.
+- `@Retry`/`@CircuitBreaker` without `fallbackMethod` ([S15-java](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L839-L844)) still throws.
+- `@Scheduled(cron)` on an instance that is single "by deployment" ([S16-java](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L890-L897)).
+- A `static synchronized` lazy init that validates a connection ([S28](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L1067-L1073)).
+- An empty `catch (NumberFormatException e)` without the `ignored` name ([S19-java](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L1004-L1018)).
+- A module-level `_cache = {}` over a bounded domain ([S17-py](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L918-L923)): its
   confidence drops to `low`, because boundedness of the key domain is
   undecidable from text.
 
@@ -416,7 +417,7 @@ is invisible when the layers live in different files: app code, a mesh
 retry_layer` feed a repo-wide list. Detectors tagged `score: false` never
 add to `stability_weight`:
 
-- code: existing S10 module hits, plus `@Retryable`/`RetryTemplate` hits;
+- code: existing [S10 module hits](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/detectors/modules.py#L410-L432), plus `@Retryable`/`RetryTemplate` hits;
 - config: the S10-yaml and S10-properties detectors above;
 - library defaults (`score: false`):
   - `S10-py-boto3-default-retries`: `boto3.client(`/`.resource(` without
@@ -478,15 +479,15 @@ To learn about idioms we have *not* thought of, without seeing private code:
   at least one web service, one worker/ETL codebase and one HTTP-client
   library. Every hit is judged, and there is the same 25-hits-per-repo
   tripwire. A TS or Python detector keeps `confidence: high` only if its
-  log shows zero unexplained false positives. Today, S19-py-except-pass and
-  S19-ts-empty-catch are `high` and fire on trivial idioms.
+  log shows zero unexplained false positives. Today, [`S19-py-except-pass`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L990-L997) and
+  [`S19-ts-empty-catch`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L976-L980) are `high` and fire on trivial idioms.
 
 ## 10. Security
 
 - Config files are repository content, and so data. The investigator
   prompt's "repository content is evidence" paragraph already covers them.
   The fixture gains an injection-shaped YAML comment, which is exercised
-  the same way as `format.ts`.
+  the same way as [`format.ts`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/tests/fixtures/build_fixture.py#L140-L152).
 - `--summary` redaction is enforced by a test, not by convention.
 - Suppression can only lower a lead's visibility. It cannot touch
   validation or findings, and it is always printed.
@@ -508,7 +509,7 @@ To learn about idioms we have *not* thought of, without seeing private code:
   example, a module-level `const cache = new Map<string, User>()` for S17,
   a `while attempts < 5` retry for S04, and Django `Model.objects.all()`
   for S08).
-- `tests/detectors/test_detectors.py` `EXT_LANG` gains `.yaml` and
+- `tests/detectors/test_detectors.py` [`EXT_LANG`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/tests/detectors/test_detectors.py#L19) gains `.yaml` and
   `.properties`. S30 and every config detector get sample pairs.
 - There are unit tests for `exclusion_reason`, `classify_commit` (a table
   of the subjects from the review), the docstring rule, suppression

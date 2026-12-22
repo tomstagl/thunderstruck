@@ -9,19 +9,21 @@ live.
 
 **Architecture:** No stage changes shape. See the spec, §1.
 
-**Spec:** `docs/superpowers/specs/2026-09-24-lead-precision-and-coverage-design.md`.
+**Spec:** [`docs/superpowers/specs/2026-09-24-lead-precision-and-coverage-design.md`](../specs/2026-09-24-lead-precision-and-coverage-design.md).
 Requirements and acceptance criteria AC-1…AC-19 are in
 [#19](https://github.com/tomstagl/thunderstruck/issues/19).
 
 **Tech stack:** Python ≥ 3.11 stdlib + `pyyaml` + `lizard`, pytest, `uv run`.
 No new dependencies.
 
-**Base:** `main` at `67736da` (after #36). The prerequisites in the #19
+**Base:** `main` at [`67736da`](https://github.com/tomstagl/thunderstruck/tree/67736da9b1c837258ca586ae71e4c666b0e59550) (after #36). The prerequisites in the #19
 comment (#25 before Tasks 8–9, #26 before the sample-changing tasks) have
 all merged.
 
 **Branch:** implement on a feature branch, one commit per task. Tick the
 issue checklist as each task merges.
+
+**Code links** point at [`67736da`](https://github.com/tomstagl/thunderstruck/tree/67736da9b1c837258ca586ae71e4c666b0e59550), the base this plan was written against, with the lines it describes highlighted. The code has moved since; the links show what the text was about.
 
 ## Global constraints
 
@@ -90,8 +92,8 @@ anyway if the base moves again.
 Satisfies: AC-8.
 
 **Files:**
-- Modify: `scripts/detectors/__init__.py` (`_run_regex`, module docstring)
-- Modify: `scripts/_common.py` (`_strip_python`)
+- Modify: `scripts/detectors/__init__.py` ([`_run_regex`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/detectors/__init__.py#L102-L130), [module docstring](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/detectors/__init__.py#L1-L23))
+- Modify: `scripts/_common.py` ([`_strip_python`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/_common.py#L554-L607))
 - Modify: `catalog/stability.yaml` header comment (document `require` for `regex`)
 - Create: `tests/test_engine_v2.py`
 
@@ -192,7 +194,7 @@ uv run --with pytest --with pyyaml --with lizard pytest tests/test_engine_v2.py 
 Satisfies: AC-12, and the filter half of AC-1.
 
 **Files:**
-- Modify: `scripts/_common.py` (`DEFAULT_EXCLUDE_*`, `Filters.exclusion_reason`, `excludes_path`)
+- Modify: `scripts/_common.py` ([`DEFAULT_EXCLUDE_*`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/_common.py#L35-L63), `Filters.exclusion_reason`, [`excludes_path`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/_common.py#L360-L371))
 - Create: `tests/test_filters_v2.py`
 
 Coordinate with #14, which covers JVM source sets (`integrationTest`,
@@ -251,7 +253,7 @@ Satisfies: AC-9.
 
 **Files:**
 - Modify: `catalog/stability.yaml`
-- Modify: `tests/detectors/test_detectors.py`: polarity is
+- Modify: `tests/detectors/test_detectors.py`: [polarity](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/tests/detectors/test_detectors.py#L28-L34) is
   `"positive" if stem.startswith("positive") else "negative"`, so
   `positive_<shape>` files run as positives. The Tier A pair check still
   needs the plain `positive`/`negative` files.
@@ -587,7 +589,7 @@ class UserService {
     }
 }
 ```
-- [x] Run it and watch it fail. Set `S27-java-blocking-in-reactive.window: 20`,
+- [x] Run it and watch it fail. Set [`S27-java-blocking-in-reactive.window: 20`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L1048),
   then rerun `pytest tests/detectors -k "S27 or java" -q`.
 - [x] Recalibrate: rerun the batch-1 repositories from `docs/calibration/java.md`
   with `calibrate.py --lang java --patterns S27`. Record the delta (expected
@@ -629,7 +631,7 @@ Satisfies: AC-13.
 Satisfies: AC-6.
 
 **Files:** `scripts/_common.py` (`classify_commit` and its keyword sets move
-here from `bundle.py`/`signals.py`; spec §4), `scripts/signals.py`,
+here from [`bundle.py`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/bundle.py#L241-L247)/[`signals.py`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/signals.py#L47-L54); spec §4), `scripts/signals.py`,
 `scripts/bundle.py` (imports it; label rendering),
 `agents/thunderstruck-investigator.md` (one sentence on `resilience`),
 `tests/test_classify.py`.
@@ -674,7 +676,7 @@ def test_profile_keywords():
 
 Satisfies: AC-5, AC-3.
 
-**Files:** `scripts/_common.py` (`VALIDATION_RULES = 3`), `scripts/validate.py`,
+**Files:** `scripts/_common.py` ([`VALIDATION_RULES = 3`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/_common.py#L383-L386)), [`scripts/validate.py`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/validate.py#L277-L280),
 `scripts/report.py`, `agents/thunderstruck-investigator.md`,
 `skills/thunderstruck-scan/SKILL.md` (if it restates the rule),
 `scripts/gen_sample_report.py`, `tests/test_pipeline.py`,
@@ -731,9 +733,9 @@ Satisfies: AC-5, AC-3.
 
 Satisfies: AC-4.
 
-**Files:** `scripts/validate.py` (`evidence_hashes`), `scripts/save_finding.py`
-(strip it from model output), `scripts/report.py` (`render_index`, *Hotspots
-investigated with no finding*), `scripts/guardrail.py` (`build_context`),
+**Files:** `scripts/validate.py` (`evidence_hashes`), [`scripts/save_finding.py`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/save_finding.py#L77)
+(strip it from model output), `scripts/report.py` ([`render_index`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/report.py#L470-L494), *Hotspots
+investigated with no finding*), `scripts/guardrail.py` ([`build_context`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/guardrail.py#L116-L147)),
 `tests/test_guardrail.py`, `tests/test_pipeline.py`.
 
 - [x] **Failing tests:**
@@ -826,9 +828,9 @@ S05, S10, S27, S28, and S30 after Task 13), `scripts/signals.py`
 Satisfies: AC-14.
 
 **Files:** `catalog/stability.yaml` (`languages.yaml`, `languages.properties`,
-`rank_only_with_leads`), `scripts/_common.py` (`strip_comments` for
+`rank_only_with_leads`), `scripts/_common.py` ([`strip_comments`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/_common.py#L499-L510) for
 `yaml`/`properties`), `scripts/signals.py` (rank gate),
-`tests/detectors/test_detectors.py` (`EXT_LANG`), `tests/test_config_langs.py`.
+`tests/detectors/test_detectors.py` ([`EXT_LANG`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/tests/detectors/test_detectors.py#L19)), `tests/test_config_langs.py`.
 
 - [x] **Failing tests:**
   - `detect_language("k8s/deploy.yaml") == "yaml"` and
@@ -914,7 +916,7 @@ spec:
 Satisfies: AC-16.
 
 **Files:** `catalog/stability.yaml` (`inventory`, `score: false`, three
-library-default detectors), `scripts/signals.py` (`stability_weight` skips
+library-default detectors), `scripts/signals.py` ([`stability_weight`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/scripts/signals.py#L224-L242) skips
 `score: false`; `retry_layers` built from the ranked set, the dormant sweep,
 and **all** tracked config files), `scripts/bundle.py` (section),
 `tests/test_retry_inventory.py`, and samples for the library-default
@@ -985,9 +987,9 @@ Satisfies: AC-18.
   every hit. Each false positive becomes a `negative_<shape>` sample and a
   fix, or is logged with a reason.
 - [x] A detector at `confidence: high` whose log shows any unexplained
-  false positive drops to `medium`. Today that means S19-py-except-pass,
-  S19-ts-empty-catch, S01-py-requests-no-timeout, S01-py-urlopen-no-timeout
-  and the S03 429 detectors.
+  false positive drops to `medium`. Today that means [`S19-py-except-pass`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L990-L997),
+  [`S19-ts-empty-catch`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L976-L980), [`S01-py-requests-no-timeout`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L84-L91), [`S01-py-urlopen-no-timeout`](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L100-L107)
+  and the S03 429 detectors ([ts](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L231-L237), [py](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L246-L252), [java](https://github.com/tomstagl/thunderstruck/blob/67736da9b1c837258ca586ae71e4c666b0e59550/catalog/stability.yaml#L261-L267)).
 - [x] Write `docs/calibration/typescript.md` and `docs/calibration/python.md`.
 - [x] **Commit** per language: `calibration: typescript (AC-18)`, `calibration: python (AC-18)`
 
