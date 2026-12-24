@@ -512,6 +512,15 @@ text `finding_ticket.py` writes for a scan runner's own tracker.)
 - The repo and its tickets are public. Keep organisation-specific names,
   internal hosts and credentials out of all three artefacts. Examples use
   generic names such as `component:default/checkout` and `catalogctl`.
+- **Code references are permalinks with the lines highlighted.** In a
+  ticket, spec or plan, a reference to code in this repository links to the
+  file at a full commit SHA, with its lines:
+  `https://github.com/tomstagl/thunderstruck/blob/<sha>/<path>#L<a>-L<b>`.
+  A Markdown file needs `?plain=1` before the `#`, or GitHub renders it and
+  drops the highlight. Pin the commit the text was written against, never
+  `main`, so the link still shows what the text meant once the code moves.
+  Check the first and last line of every range before posting. A link from
+  one doc in this repository to another stays relative.
 
 ### The ticket agent
 
